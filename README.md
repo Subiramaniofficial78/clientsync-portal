@@ -11,16 +11,57 @@ A full-stack **Client Portal & Project Management** web application built with *
 - **Client Invoicing & PDF Export**: Generate multi-line-item invoices with tax calculation, status tracking (`Draft`, `Sent`, `Paid`, `Overdue`, `Cancelled`), and downloadable ReportLab PDF invoices.
 - **Time Tracking & Reporting**: Log billable/non-billable hours per project/task, view analytics breakdowns, and export CSV reports.
 - **REST API & Admin Import/Export**: DRF endpoints under `/api/` and `django-import-export` integration in `/admin/`.
+  
 
-## Quick Start (Local Development)
+## Quick Start (Visual studio code)
 
-```powershell
-cd client_portal
-.\venv\Scripts\activate
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Subiramaniofficial78/clientsync-portal.git
+cd clientsync-portal
+```
+
+### 2. Create a virtual environment
+
+```bash
+python -m venv .venv
+```
+
+### 3. Activate the virtual environment
+
+```
+.\.venv\Scripts\Activate.ps1
+```
+
+### 4. Install dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 5. Run database migrations
+
+```bash
 python manage.py migrate
+```
+
+### 6. Load demo data
+
+```bash
 python manage.py seed_demo_data
+```
+
+### 7. Start the development server
+
+```bash
 python manage.py runserver
 ```
+
+Open your browser:
+
+http://127.0.0.1:8000/
+
 
 ### Demo Accounts (from `seed_demo_data`)
 | Role | Username | Password |
