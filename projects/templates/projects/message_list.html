@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Communication | ClientSync Portal{% endblock %}
+{% block page_title %}Client &amp; Team Communication{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card p-3 mb-3">
+      <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-9">
+          <label class="form-label small text-muted mb-1">Filter by Project</label>
+          <select name="project" class="form-select">
+            <option value="">All Accessible Projects</option>
+            {% for p in projects_list %}
+              <option value="{{ p.pk }}" {% if selected_project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.code }} - {{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-primary w-100">Filter</button>
+        </div>
+      </form>
+    </div>
+
+    {% for thread in threads %}
+    <div class="card p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <span class="badge bg-info bg-opacity-10 text-info me-2">{{ thread.project.code }}</span>
+          <span class="fw-bold">{{ thread.subject|default:"Project Message" }}</span>
+          {% if thread.is_internal %}<span class="badge bg-warning text-dark ms-1">Internal Note</span>{% endif %}
+        </div>
+        <small class="text-muted">{{ thread.created_at|date:"M d, Y H:i" }}</small>
+      </div>
+      <div class="small text-muted mb-2">From <strong>{{ thread.sender.get_full_name|default:thread.sender.username }}</strong></div>
+      <p class="mb-3">{{ thread.body|linebreaksbr }}</p>
+
+      {% for reply in thread.replies.all %}
+        <div class="bg-light rounded-3 p-2 ps-3 mb-2 small">
+          <strong>{{ reply.sender.get_full_name|default:reply.sender.username }}</strong>
+          <span class="text-muted ms-1">({{ reply.created_at|timesince }} ago)</span>:
+          {{ reply.body }}
+        </div>
+      {% endfor %}
+
+      <form method="post" action="{% url 'projects:project_message_create' thread.project_id %}" class="d-flex gap-2 mt-2">
+        {% csrf_token %}
+        <input type="hidden" name="parent_id" value="{{ thread.pk }}">
+        <input type="hidden" name="next" value="{% url 'projects:message_list' %}">
+        <input type="text" name="body" class="form-control form-control-sm" placeholder="Reply to thread..." required>
+        <button type="submit" class="btn btn-sm btn-outline-primary">Reply</button>
+      </form>
+    </div>
+    {% empty %}
+    <div class="card p-5 text-center text-muted">No conversations found. Start a thread using the form on the right.</div>
+    {% endfor %}
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Start New Conversation</h6>
+      <form method="post" action="{% url 'projects:message_create' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'projects:message_list' %}">
+        <div class="mb-3">
+          <label class="form-label small fw-medium">Project</label>
+          <select name="project" class="form-select" required>
+            {% for p in projects_list %}
+              <option value="{{ p.pk }}">{{ p.code }} - {{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% for field in message_form %}
+          <div class="mb-3">
+            {% if field.name == 'is_internal' %}
+              <div class="form-check">{{ field }} <label class="form-check-label small">{{ field.label }}</label></div>
+            {% else %}
+              <label class="form-label small fw-medium">{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-info text-white w-100 fw-semibold">
+          <i class="bi bi-send me-1"></i> Post Message
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

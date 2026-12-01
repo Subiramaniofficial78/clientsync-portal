@@ -1,0 +1,499 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ project.name }} | ClientSync Portal{% endblock %}
+{% block page_title %}{{ project.code }} &middot; {{ project.name }}{% endblock %}
+
+{% block topbar_actions %}
+  {% if can_manage_projects %}
+    <a href="{% url 'projects:project_team' project.pk %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-people me-1"></i> Manage Team
+    </a>
+    <a href="{% url 'projects:project_update' project.pk %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-pencil me-1"></i> Edit Project
+    </a>
+    <a href="{% url 'projects:invoice_create' %}?project={{ project.pk }}" class="btn btn-info text-white btn-sm fw-semibold">
+      <i class="bi bi-receipt me-1"></i> New Invoice
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card p-4 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge bg-info bg-opacity-10 text-info border border-info-subtle">{{ project.get_status_display }}</span>
+        <span class="badge bg-light text-dark border">Priority: {{ project.get_priority_display }}</span>
+        {% if project.is_overdue %}
+          <span class="badge bg-danger">Overdue</span>
+        {% endif %}
+      </div>
+      <h4 class="fw-bold mb-1">{{ project.name }}</h4>
+      <p class="text-muted mb-0">{{ project.description }}</p>
+    </div>
+    <div class="col-lg-4">
+      <div class="bg-light rounded-3 p-3">
+        <div class="d-flex justify-content-between small mb-1">
+          <span class="fw-semibold">Overall Completion</span>
+          <span class="fw-bold text-info js-project-progress">{{ project.progress_percentage }}%</span>
+        </div>
+        <div class="progress mb-3">
+          <div class="progress-bar js-project-progress-bar" style="width: {{ project.progress_percentage }}%;"></div>
+        </div>
+        <div class="row text-center small">
+          <div class="col-4">
+            <div class="fw-bold">{{ project.total_hours_logged }}h</div>
+            <div class="text-muted">Logged</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold">${{ project.budget|floatformat:0 }}</div>
+            <div class="text-muted">Budget</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold">${{ project.total_paid|floatformat:0 }}</div>
+            <div class="text-muted">Paid</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ul class="nav nav-pills mb-3 gap-1" id="projectTabs" role="tablist">
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'overview' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-overview" type="button">Overview</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'milestones' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-milestones" type="button">Milestones ({{ milestones.count }})</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'tasks' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-tasks" type="button">Tasks ({{ tasks.count }})</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'team' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-team" type="button">Team</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'documents' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-documents" type="button">Documents ({{ documents.count }})</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'messages' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-messages" type="button">Communication ({{ project_messages.count }})</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'time' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-time" type="button">Time Logs</button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'invoices' %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#tab-invoices" type="button">Invoices ({{ invoices.count }})</button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <!-- Overview -->
+  <div class="tab-pane fade {% if active_tab == 'overview' %}show active{% endif %}" id="tab-overview">
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="card p-3 h-100">
+          <h6 class="fw-bold mb-3">Project Metadata</h6>
+          <dl class="row mb-0 small">
+            <dt class="col-sm-4 text-muted">Client</dt>
+            <dd class="col-sm-8">{{ project.client.get_full_name|default:project.client.username }}</dd>
+            <dt class="col-sm-4 text-muted">Project Manager</dt>
+            <dd class="col-sm-8">{{ project.manager.get_full_name|default:project.manager.username|default:"Unassigned" }}</dd>
+            <dt class="col-sm-4 text-muted">Start Date</dt>
+            <dd class="col-sm-8">{{ project.start_date }}</dd>
+            <dt class="col-sm-4 text-muted">Target End Date</dt>
+            <dd class="col-sm-8">{{ project.end_date|default:"—" }}</dd>
+            <dt class="col-sm-4 text-muted">Total Invoiced</dt>
+            <dd class="col-sm-8">${{ project.total_invoiced|floatformat:2 }}</dd>
+          </dl>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card p-3 h-100">
+          <h6 class="fw-bold mb-3">Milestone Summary</h6>
+          {% for m in milestones|slice:":4" %}
+          <div class="mb-2">
+            <div class="d-flex justify-content-between small">
+              <span>{{ m.title }}</span>
+              <span class="fw-semibold">{{ m.completion_percentage }}%</span>
+            </div>
+            <div class="progress">
+              <div class="progress-bar" style="width: {{ m.completion_percentage }}%;"></div>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted small mb-0">No milestones created yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Milestones -->
+  <div class="tab-pane fade {% if active_tab == 'milestones' %}show active{% endif %}" id="tab-milestones">
+    <div class="row g-4">
+      <div class="{% if is_staff_role %}col-lg-8{% else %}col-12{% endif %}">
+        <div class="card p-3">
+          <h6 class="fw-bold mb-3">Project Milestones</h6>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Milestone</th>
+                  <th>Due Date</th>
+                  <th>Status</th>
+                  <th>Completion</th>
+                  {% if is_staff_role %}<th>Actions</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody>
+                {% for m in milestones %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ m.title }}</div>
+                    {% if m.description %}<small class="text-muted">{{ m.description }}</small>{% endif %}
+                  </td>
+                  <td class="small">{{ m.due_date|default:"—" }}</td>
+                  <td><span class="badge bg-secondary">{{ m.get_status_display }}</span></td>
+                  <td style="width: 150px;">
+                    <div class="progress mb-1"><div class="progress-bar" style="width: {{ m.completion_percentage }}%;"></div></div>
+                    <small>{{ m.completion_percentage }}%</small>
+                  </td>
+                  {% if is_staff_role %}
+                  <td>
+                    <div class="d-flex gap-1">
+                      <form method="post" action="{% url 'projects:milestone_toggle' m.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-success" title="Toggle Complete"><i class="bi bi-check2"></i></button>
+                      </form>
+                      <a href="{% url 'projects:milestone_update' m.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                      <a href="{% url 'projects:milestone_delete' m.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                    </div>
+                  </td>
+                  {% endif %}
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No milestones yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      {% if is_staff_role %}
+      <div class="col-lg-4">
+        <div class="card p-3">
+          <h6 class="fw-bold mb-3">Add Milestone</h6>
+          <form method="post" action="{% url 'projects:milestone_create' project.pk %}">
+            {% csrf_token %}
+            {% for field in milestone_form %}
+              <div class="mb-2">
+                <label class="form-label small fw-medium">{{ field.label }}</label>
+                {{ field }}
+              </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-info text-white w-100 mt-2">Add Milestone</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Tasks -->
+  <div class="tab-pane fade {% if active_tab == 'tasks' %}show active{% endif %}" id="tab-tasks">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Project Tasks</h6>
+        {% if is_staff_role %}
+        <a href="{% url 'projects:task_create' %}?project={{ project.pk }}" class="btn btn-sm btn-info text-white">
+          <i class="bi bi-plus-lg me-1"></i> Add Task
+        </a>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Task</th>
+              <th>Assignee</th>
+              <th>Priority</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              {% if is_staff_role %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for task in tasks %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ task.title }}</div>
+                {% if task.milestone %}<small class="text-muted">Milestone: {{ task.milestone.title }}</small>{% endif %}
+              </td>
+              <td class="small">{{ task.assigned_to.get_full_name|default:task.assigned_to.username|default:"Unassigned" }}</td>
+              <td><span class="badge bg-light text-dark border">{{ task.get_priority_display }}</span></td>
+              <td class="small">{{ task.due_date|default:"—" }}</td>
+              <td>
+                {% if is_staff_role %}
+                <select class="form-select form-select-sm js-task-status" data-url="{% url 'projects:task_status' task.pk %}" data-csrf="{{ csrf_token }}">
+                  {% for val, label in task.STATUS_CHOICES %}
+                    <option value="{{ val }}" {% if task.status == val %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                {% else %}
+                  <span class="badge bg-primary">{{ task.get_status_display }}</span>
+                {% endif %}
+              </td>
+              {% if is_staff_role %}
+              <td>
+                <a href="{% url 'projects:task_update' task.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                <a href="{% url 'projects:task_delete' task.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No tasks assigned yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Team -->
+  <div class="tab-pane fade {% if active_tab == 'team' %}show active{% endif %}" id="tab-team">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Assigned Team</h6>
+        {% if can_manage_projects %}
+        <a href="{% url 'projects:project_team' project.pk %}" class="btn btn-sm btn-outline-primary">Update Team</a>
+        {% endif %}
+      </div>
+      <div class="row g-3">
+        {% if project.manager %}
+        <div class="col-md-4">
+          <div class="border rounded-3 p-3 d-flex align-items-center gap-3">
+            <span class="avatar-circle">{{ project.manager.username|slice:":1"|upper }}</span>
+            <div>
+              <div class="fw-semibold">{{ project.manager.get_full_name|default:project.manager.username }}</div>
+              <small class="text-info">Project Manager</small>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% for member in project.team_members.all %}
+        <div class="col-md-4">
+          <div class="border rounded-3 p-3 d-flex align-items-center gap-3">
+            <span class="avatar-circle">{{ member.username|slice:":1"|upper }}</span>
+            <div>
+              <div class="fw-semibold">{{ member.get_full_name|default:member.username }}</div>
+              <small class="text-muted">{{ member.email|default:"Team Member" }}</small>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-muted small">No additional team members assigned yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Documents -->
+  <div class="tab-pane fade {% if active_tab == 'documents' %}show active{% endif %}" id="tab-documents">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="card p-3">
+          <h6 class="fw-bold mb-3">Shared Project Documents</h6>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Version</th>
+                  <th>Client Visible</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for doc in documents %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ doc.title }}</div>
+                    <small class="text-muted">{{ doc.filename }} ({{ doc.file_size_display }})</small>
+                  </td>
+                  <td><span class="badge bg-light text-dark border">{{ doc.get_category_display }}</span></td>
+                  <td class="small">v{{ doc.version }}</td>
+                  <td>
+                    {% if doc.shared_with_client %}
+                      <span class="badge bg-success bg-opacity-10 text-success">Shared</span>
+                    {% else %}
+                      <span class="badge bg-secondary">Internal</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <a href="{% url 'projects:document_download' doc.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No documents shared yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card p-3">
+          <h6 class="fw-bold mb-3">Upload Document</h6>
+          <form method="post" action="{% url 'projects:document_upload' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'projects:project_detail' project.pk %}?tab=documents">
+            <input type="hidden" name="project" value="{{ project.pk }}">
+            {% for field in document_form %}
+              {% if field.name != 'project' %}
+              <div class="mb-2">
+                {% if field.name == 'shared_with_client' %}
+                  <div class="form-check mt-2">{{ field }} <label class="form-check-label small">{{ field.label }}</label></div>
+                {% else %}
+                  <label class="form-label small fw-medium">{{ field.label }}</label>
+                  {{ field }}
+                {% endif %}
+              </div>
+              {% endif %}
+            {% endfor %}
+            <button type="submit" class="btn btn-info text-white w-100 mt-2">Upload File</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="tab-pane fade {% if active_tab == 'messages' %}show active{% endif %}" id="tab-messages">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="card p-3">
+          <h6 class="fw-bold mb-3">Discussion Feed</h6>
+          {% for thread in project_messages %}
+          <div class="border rounded-3 p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-bold">{{ thread.subject|default:"Project Update" }}</span>
+              <small class="text-muted">{{ thread.created_at|date:"M d, Y H:i" }}</small>
+            </div>
+            <div class="small text-info mb-2">
+              By {{ thread.sender.get_full_name|default:thread.sender.username }}
+              {% if thread.is_internal %}<span class="badge bg-warning text-dark ms-1">Internal Only</span>{% endif %}
+            </div>
+            <p class="mb-2 small">{{ thread.body|linebreaksbr }}</p>
+            {% if thread.attachment %}
+              <div class="mb-2"><a href="{{ thread.attachment.url }}" class="small" target="_blank"><i class="bi bi-paperclip"></i> Attachment</a></div>
+            {% endif %}
+
+            {% for reply in thread.replies.all %}
+              <div class="bg-light rounded-2 p-2 ms-3 mt-2 small">
+                <strong>{{ reply.sender.get_full_name|default:reply.sender.username }}:</strong> {{ reply.body }}
+              </div>
+            {% endfor %}
+
+            <form method="post" action="{% url 'projects:project_message_create' project.pk %}" class="mt-2 d-flex gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="parent_id" value="{{ thread.pk }}">
+              <input type="text" name="body" class="form-control form-control-sm" placeholder="Write a reply..." required>
+              <button type="submit" class="btn btn-sm btn-outline-primary">Reply</button>
+            </form>
+          </div>
+          {% empty %}
+          <p class="text-muted small mb-0">No messages posted yet. Start a conversation on the right!</p>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="card p-3">
+          <h6 class="fw-bold mb-3">Post New Message</h6>
+          <form method="post" action="{% url 'projects:project_message_create' project.pk %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% for field in message_form %}
+              <div class="mb-2">
+                {% if field.name == 'is_internal' %}
+                  <div class="form-check">{{ field }} <label class="form-check-label small">{{ field.label }}</label></div>
+                {% else %}
+                  <label class="form-label small fw-medium">{{ field.label }}</label>
+                  {{ field }}
+                {% endif %}
+              </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-info text-white w-100 mt-2">Send Message</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Time Logs -->
+  <div class="tab-pane fade {% if active_tab == 'time' %}show active{% endif %}" id="tab-time">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Time Entries</h6>
+        <a href="{% url 'projects:time_entry_list' %}?project={{ project.pk }}" class="btn btn-sm btn-outline-primary">Open Time Tracker</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Date</th><th>Member</th><th>Task</th><th>Hours</th><th>Billable</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            {% for entry in time_entries %}
+            <tr>
+              <td class="small">{{ entry.date }}</td>
+              <td class="small">{{ entry.user.get_full_name|default:entry.user.username }}</td>
+              <td class="small">{{ entry.task.title|default:"General" }}</td>
+              <td class="fw-semibold">{{ entry.hours }}h</td>
+              <td>{% if entry.billable %}<span class="badge bg-success bg-opacity-10 text-success">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+              <td class="small">{{ entry.description }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No time logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invoices -->
+  <div class="tab-pane fade {% if active_tab == 'invoices' %}show active{% endif %}" id="tab-invoices">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Project Invoices</h6>
+        {% if can_manage_projects %}
+        <a href="{% url 'projects:invoice_create' %}?project={{ project.pk }}" class="btn btn-sm btn-info text-white">Generate Invoice</a>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Invoice #</th><th>Issue Date</th><th>Due Date</th><th>Status</th><th>Total</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for inv in invoices %}
+            <tr>
+              <td class="fw-semibold"><a href="{% url 'projects:invoice_detail' inv.pk %}">{{ inv.invoice_number }}</a></td>
+              <td class="small">{{ inv.issue_date }}</td>
+              <td class="small">{{ inv.due_date }}</td>
+              <td><span class="badge bg-info text-dark">{{ inv.get_status_display }}</span></td>
+              <td class="fw-bold">${{ inv.total_amount|floatformat:2 }}</td>
+              <td>
+                <a href="{% url 'projects:invoice_detail' inv.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                <a href="{% url 'projects:invoice_pdf' inv.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No invoices for this project yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

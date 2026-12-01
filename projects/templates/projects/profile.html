@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile | ClientSync Portal{% endblock %}
+{% block page_title %}Account Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card p-4">
+      <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+        <span class="avatar-circle" style="width: 54px; height: 54px; font-size: 1.25rem;">
+          {{ user.first_name|default:user.username|slice:":1"|upper }}
+        </span>
+        <div>
+          <h5 class="fw-bold mb-0">{{ user.get_full_name|default:user.username }}</h5>
+          <span class="badge bg-info bg-opacity-10 text-info">{{ profile.get_role_display }}</span>
+        </div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row g-3">
+          {% for field in form %}
+          <div class="col-md-{% if field.name == 'bio' or field.name == 'avatar' %}12{% else %}6{% endif %}">
+            <label class="form-label small fw-medium">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="text-end mt-4">
+          <button type="submit" class="btn btn-info text-white fw-semibold">Update Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

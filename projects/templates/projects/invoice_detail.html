@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ invoice.invoice_number }} | ClientSync Portal{% endblock %}
+{% block page_title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'projects:invoice_pdf' invoice.pk %}" class="btn btn-info text-white btn-sm fw-semibold">
+    <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+  </a>
+  {% if can_manage_projects %}
+    <a href="{% url 'projects:invoice_update' invoice.pk %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-pencil me-1"></i> Edit
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+        <div>
+          <h4 class="fw-bold mb-1">ClientSync Portal</h4>
+          <div class="text-muted small">Project: <a href="{% url 'projects:project_detail' invoice.project_id %}">{{ invoice.project.code }} - {{ invoice.project.name }}</a></div>
+        </div>
+        <div class="text-end">
+          <div class="fs-5 fw-bold text-info">{{ invoice.invoice_number }}</div>
+          <span class="badge {% if invoice.status == 'paid' %}bg-success{% elif invoice.status == 'overdue' %}bg-danger{% elif invoice.status == 'sent' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+            {{ invoice.get_status_display }}
+          </span>
+        </div>
+      </div>
+
+      <div class="row mb-4">
+        <div class="col-sm-6">
+          <div class="text-muted small fw-bold text-uppercase mb-1">Bill To</div>
+          <div class="fw-semibold">{{ invoice.client.get_full_name|default:invoice.client.username }}</div>
+          <div class="small text-muted">{{ invoice.client.email }}</div>
+        </div>
+        <div class="col-sm-6 text-sm-end">
+          <div class="small"><strong>Issue Date:</strong> {{ invoice.issue_date }}</div>
+          <div class="small"><strong>Due Date:</strong> {{ invoice.due_date }}</div>
+          {% if invoice.paid_at %}
+          <div class="small text-success"><strong>Paid At:</strong> {{ invoice.paid_at|date:"M d, Y" }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="table-responsive mb-4">
+        <table class="table table-bordered align-middle">
+          <thead class="table-dark">
+            <tr><th>Description</th><th class="text-end">Quantity</th><th class="text-end">Unit Price</th><th class="text-end">Line Total</th></tr>
+          </thead>
+          <tbody>
+            {% for item in invoice.items.all %}
+            <tr>
+              <td>{{ item.description }}</td>
+              <td class="text-end">{{ item.quantity }}</td>
+              <td class="text-end">${{ item.unit_price|floatformat:2 }}</td>
+              <td class="text-end fw-semibold">${{ item.line_total|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-muted">No line items.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row justify-content-end">
+        <div class="col-md-5">
+          <table class="table table-sm mb-0">
+            <tr><td class="text-muted">Subtotal</td><td class="text-end fw-semibold">${{ invoice.subtotal|floatformat:2 }}</td></tr>
+            <tr><td class="text-muted">Tax ({{ invoice.tax_rate }}%)</td><td class="text-end">${{ invoice.tax_amount|floatformat:2 }}</td></tr>
+            <tr class="border-top"><td class="fw-bold fs-5">Total</td><td class="text-end fw-bold fs-5 text-info">${{ invoice.total_amount|floatformat:2 }}</td></tr>
+          </table>
+        </div>
+      </div>
+
+      {% if invoice.notes %}
+      <div class="mt-4 pt-3 border-top">
+        <div class="small fw-bold text-muted text-uppercase mb-1">Notes</div>
+        <p class="small mb-0">{{ invoice.notes|linebreaksbr }}</p>
+      </div>
+      {% endif %}
+
+      {% if can_manage_projects %}
+      <div class="mt-4 pt-3 border-top d-flex flex-wrap gap-2 justify-content-end">
+        <form method="post" action="{% url 'projects:invoice_status' invoice.pk %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <select name="status" class="form-select form-select-sm" style="width: 150px;">
+            {% for val, label in invoice.STATUS_CHOICES %}
+              <option value="{{ val }}" {% if invoice.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-sm btn-outline-primary">Update Status</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

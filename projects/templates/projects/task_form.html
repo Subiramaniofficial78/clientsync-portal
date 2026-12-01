@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Edit Task{% else %}New Task{% endif %} | ClientSync Portal{% endblock %}
+{% block page_title %}{% if object %}Edit Task: {{ object.title }}{% else %}Assign New Task{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          {% for field in form %}
+          <div class="col-md-{% if field.name == 'description' or field.name == 'title' %}12{% else %}6{% endif %}">
+            <label class="form-label fw-medium small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-4">
+          <a href="{% url 'projects:task_list' %}" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-info text-white fw-semibold">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

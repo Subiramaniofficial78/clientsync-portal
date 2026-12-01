@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Time Tracking | ClientSync Portal{% endblock %}
+{% block page_title %}Time Tracking{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card p-3">
+      <div class="small text-muted">Total Hours Logged</div>
+      <div class="fs-4 fw-bold">{{ total_hours }}h</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3">
+      <div class="small text-muted">Billable Hours</div>
+      <div class="fs-4 fw-bold text-success">{{ billable_hours }}h</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card p-3">
+      <form method="get" class="d-flex gap-2 align-items-center h-100">
+        <select name="project" class="form-select">
+          <option value="">All Projects</option>
+          {% for p in projects_list %}
+            <option value="{{ p.pk }}" {% if selected_project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.code }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="{% if is_staff_role %}col-lg-8{% else %}col-12{% endif %}">
+    <div class="card p-3">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Date</th><th>Project</th><th>Task</th><th>Member</th><th>Hours</th><th>Billable</th><th>Description</th>{% if is_staff_role %}<th></th>{% endif %}</tr>
+          </thead>
+          <tbody>
+            {% for entry in entries %}
+            <tr>
+              <td class="small">{{ entry.date }}</td>
+              <td class="small fw-semibold">{{ entry.project.code }}</td>
+              <td class="small">{{ entry.task.title|default:"General" }}</td>
+              <td class="small">{{ entry.user.get_full_name|default:entry.user.username }}</td>
+              <td class="fw-bold">{{ entry.hours }}h</td>
+              <td>{% if entry.billable %}<span class="badge bg-success bg-opacity-10 text-success">Yes</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+              <td class="small">{{ entry.description }}</td>
+              {% if is_staff_role %}
+              <td>
+                {% if can_manage_projects or entry.user_id == user.id %}
+                <a href="{% url 'projects:time_entry_delete' entry.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-4">No time entries recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  {% if is_staff_role %}
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <h6 class="fw-bold mb-3">Log Time</h6>
+      <form method="post" action="{% url 'projects:time_entry_create' %}">
+        {% csrf_token %}
+        {% for field in time_form %}
+          <div class="mb-3">
+            {% if field.name == 'billable' %}
+              <div class="form-check">{{ field }} <label class="form-check-label small">{{ field.label }}</label></div>
+            {% else %}
+              <label class="form-label small fw-medium">{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-info text-white w-100 fw-semibold">Record Time</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Task Management | ClientSync Portal{% endblock %}
+{% block page_title %}Task Management{% endblock %}
+
+{% block topbar_actions %}
+  {% if is_staff_role %}
+    <a href="{% url 'projects:task_create' %}" class="btn btn-info text-white btn-sm fw-semibold">
+      <i class="bi bi-plus-lg me-1"></i> New Task
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Search</label>
+      <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search tasks...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Project</label>
+      <select name="project" class="form-select">
+        <option value="">All Projects</option>
+        {% for p in projects_list %}
+          <option value="{{ p.pk }}" {% if selected_project == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.code }} - {{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Status</label>
+      <select name="status" class="form-select">
+        <option value="">All</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">View</label>
+      <select name="view" class="form-select">
+        <option value="board" {% if view_mode == 'board' %}selected{% endif %}>Kanban Board</option>
+        <option value="table" {% if view_mode == 'table' %}selected{% endif %}>Table List</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">Apply</button>
+    </div>
+  </form>
+</div>
+
+{% if view_mode == 'table' %}
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Task</th><th>Project</th><th>Assignee</th><th>Priority</th><th>Due Date</th><th>Status</th>{% if is_staff_role %}<th>Actions</th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for task in tasks %}
+        <tr>
+          <td class="fw-semibold">{{ task.title }}</td>
+          <td class="small"><a href="{% url 'projects:project_detail' task.project_id %}">{{ task.project.code }}</a></td>
+          <td class="small">{{ task.assigned_to.get_full_name|default:task.assigned_to.username|default:"Unassigned" }}</td>
+          <td><span class="badge bg-light text-dark border">{{ task.get_priority_display }}</span></td>
+          <td class="small {% if task.is_overdue %}text-danger fw-semibold{% endif %}">{{ task.due_date|default:"—" }}</td>
+          <td>
+            {% if is_staff_role %}
+            <select class="form-select form-select-sm js-task-status" data-url="{% url 'projects:task_status' task.pk %}" data-csrf="{{ csrf_token }}">
+              {% for val, label in status_choices %}
+                <option value="{{ val }}" {% if task.status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            {% else %}
+              <span class="badge bg-info">{{ task.get_status_display }}</span>
+            {% endif %}
+          </td>
+          {% if is_staff_role %}
+          <td>
+            <a href="{% url 'projects:task_update' task.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+            <a href="{% url 'projects:task_delete' task.pk %}" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></a>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No tasks found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="row g-3">
+  {% for col_key, col_title, col_color, col_tasks in board_columns %}
+  <div class="col-md-6 col-xl-3">
+    <div class="kanban-col">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fw-bold small text-uppercase">{{ col_title }}</span>
+        <span class="badge bg-{{ col_color }}">{{ col_tasks|length }}</span>
+      </div>
+      {% for task in col_tasks %}
+      <div class="task-card">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <span class="badge bg-info bg-opacity-10 text-info">{{ task.project.code }}</span>
+          <span class="badge bg-light text-dark border">{{ task.get_priority_display }}</span>
+        </div>
+        <div class="fw-semibold small mb-1">{{ task.title }}</div>
+        <div class="small text-muted mb-2">
+          <i class="bi bi-person me-1"></i>{{ task.assigned_to.get_full_name|default:task.assigned_to.username|default:"Unassigned" }}
+          {% if task.due_date %} &middot; <i class="bi bi-calendar3"></i> {{ task.due_date }}{% endif %}
+        </div>
+        {% if is_staff_role %}
+        <div class="d-flex justify-content-between align-items-center gap-2 pt-2 border-top">
+          <select class="form-select form-select-sm js-task-status" data-url="{% url 'projects:task_status' task.pk %}" data-csrf="{{ csrf_token }}">
+            {% for val, label in status_choices %}
+              <option value="{{ val }}" {% if task.status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <a href="{% url 'projects:task_update' task.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+        </div>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div class="text-center text-muted small py-4">No tasks</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports & Analytics | ClientSync Portal{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'projects:reports_export_csv' %}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-filetype-csv me-1"></i> Export CSV
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card p-3">
+      <div class="small text-muted">Total Budget</div>
+      <div class="fs-4 fw-bold">${{ total_budget|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card p-3">
+      <div class="small text-muted">Total Invoiced</div>
+      <div class="fs-4 fw-bold text-primary">${{ total_invoiced|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card p-3">
+      <div class="small text-muted">Collected Revenue</div>
+      <div class="fs-4 fw-bold text-success">${{ total_paid|floatformat:2 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card p-3">
+      <div class="small text-muted">Billable vs Non-Billable</div>
+      <div class="fs-5 fw-bold">{{ billable_hours }}h <span class="text-muted fs-6">/ {{ non_billable_hours }}h</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3">
+  <h6 class="fw-bold mb-3">Project Performance Breakdown</h6>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Code</th><th>Project</th><th>Status</th><th>Progress</th><th>Hours</th><th>Budget</th><th>Invoiced</th><th>Paid</th></tr>
+      </thead>
+      <tbody>
+        {% for p in projects_summary %}
+        <tr>
+          <td class="fw-semibold">{{ p.code }}</td>
+          <td><a href="{% url 'projects:project_detail' p.pk %}">{{ p.name }}</a></td>
+          <td><span class="badge bg-info bg-opacity-10 text-info">{{ p.get_status_display }}</span></td>
+          <td style="width: 170px;">
+            <div class="d-flex align-items-center gap-2">
+              <div class="progress flex-grow-1"><div class="progress-bar" style="width: {{ p.progress_percentage }}%;"></div></div>
+              <small>{{ p.progress_percentage }}%</small>
+            </div>
+          </td>
+          <td>{{ p.total_hours_logged }}h</td>
+          <td>${{ p.budget|floatformat:2 }}</td>
+          <td>${{ p.total_invoiced|floatformat:2 }}</td>
+          <td class="text-success fw-semibold">${{ p.total_paid|floatformat:2 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No project data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

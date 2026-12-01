@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Milestone | ClientSync Portal{% endblock %}
+{% block page_title %}Edit Milestone{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card p-4">
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label fw-medium small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+          </div>
+        {% endfor %}
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{% url 'projects:project_detail' object.project_id %}?tab=milestones" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-info text-white fw-semibold">Update Milestone</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
