@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ClientSync — Client Portal & Project Management (`PY-CRM-005`)
 
 A full-stack **Client Portal & Project Management** web application built with **Django**, **Django REST Framework**, **MySQL 8.x / SQLite**, **Bootstrap 5**, and **ReportLab PDF export**.
@@ -43,3 +44,6 @@ python manage.py runserver
 python manage.py test
 python manage.py collectstatic --noinput
 ```
+=======
+# clientsync-portal
+>>>>>>> 455a1ed775aae9a3b52a3b5aec3c1f77e08fe1f9
