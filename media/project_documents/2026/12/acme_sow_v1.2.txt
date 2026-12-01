@@ -1,0 +1,3 @@
+ClientSync Statement of Work
+Project: Acme E-Commerce Platform Redesign
+Status: Approved

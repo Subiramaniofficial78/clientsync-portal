@@ -1,0 +1,195 @@
+:root {
+  --portal-sidebar-bg: #0f172a;
+  --portal-sidebar-hover: #1e293b;
+  --portal-accent: #0ea5e9;
+  --portal-accent-dark: #0284c7;
+  --portal-bg: #f4f7fb;
+  --portal-card-border: #e2e8f0;
+  --portal-text: #0f172a;
+  --portal-muted: #64748b;
+}
+
+body {
+  background-color: var(--portal-bg);
+  color: var(--portal-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.portal-shell {
+  min-height: 100vh;
+  display: flex;
+}
+
+.portal-sidebar {
+  width: 260px;
+  background: var(--portal-sidebar-bg);
+  color: #e2e8f0;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.portal-brand {
+  padding: 1.35rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.portal-brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #06b6d4, #0284c7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.portal-nav {
+  padding: 1rem 0.75rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.portal-nav-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  padding: 0.65rem 0.85rem 0.35rem;
+  font-weight: 600;
+}
+
+.portal-nav .nav-link {
+  color: #cbd5e1;
+  border-radius: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.portal-nav .nav-link:hover {
+  background: var(--portal-sidebar-hover);
+  color: #fff;
+}
+
+.portal-nav .nav-link.active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(6, 182, 212, 0.15));
+  color: #38bdf8;
+  border-left: 3px solid #38bdf8;
+}
+
+.portal-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-topbar {
+  background: #ffffff;
+  border-bottom: 1px solid var(--portal-card-border);
+  padding: 0.85rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+
+.portal-content {
+  padding: 1.75rem;
+  flex: 1;
+}
+
+.card {
+  border: 1px solid var(--portal-card-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.kpi-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+
+.kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+}
+
+.progress-bar {
+  background: linear-gradient(90deg, #06b6d4, #0ea5e9);
+  border-radius: 999px;
+}
+
+.kanban-col {
+  background: #f8fafc;
+  border: 1px solid var(--portal-card-border);
+  border-radius: 0.85rem;
+  padding: 0.9rem;
+  min-height: 360px;
+}
+
+.task-card {
+  background: #fff;
+  border: 1px solid var(--portal-card-border);
+  border-radius: 0.7rem;
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.avatar-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-weight: 700;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 991.98px) {
+  .portal-sidebar {
+    position: fixed;
+    left: -260px;
+    z-index: 1045;
+    transition: left 0.2s ease;
+  }
+  .portal-sidebar.show {
+    left: 0;
+  }
+}
