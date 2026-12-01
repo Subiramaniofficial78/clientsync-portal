@@ -62,6 +62,69 @@ Open your browser:
 
 http://127.0.0.1:8000/
 
+## 📱 Run Project on Mobile
+
+### Step 1: Connect to the Same Wi-Fi
+- Connect your PC and mobile phone to the same Wi-Fi network.
+
+### Step 2: Open the Project Folder
+
+Open PowerShell in the project directory:
+
+```powershell
+cd clientsync-portal
+```
+
+### Step 3: Configure Django Allowed Hosts
+
+Set your PC's IPv4 address in the allowed hosts:
+
+```powershell
+$env:DJANGO_ALLOWED_HOSTS = "localhost,127.0.0.1,YOUR_PC_IP"
+```
+
+Replace `YOUR_PC_IP` with your PC's actual IPv4 address.
+
+Example:
+
+```powershell
+$env:DJANGO_ALLOWED_HOSTS = "localhost,127.0.0.1,10.117.55.187"
+```
+
+### Step 4: Start the Django Development Server
+
+```powershell
+.\.venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000
+```
+
+### Step 5: Open on Mobile
+
+Find your PC's IPv4 address using:
+
+```powershell
+ipconfig
+```
+
+Open Chrome on your mobile phone and enter:
+
+```text
+http://YOUR_PC_IP:8000
+```
+
+Example:
+
+```text
+http://10.117.55.187:8000
+```
+
+Your ClientSync Portal will now be accessible on your mobile browser.
+
+**Note:**
+- PC and mobile must be connected to the same Wi-Fi network.
+- Keep the Django development server running on your PC.
+- If the page does not load, allow Python through Windows Firewall on your private network.
+- This setup is intended for local testing only. Do not expose Django's development server directly to the internet.
+
 
 ### Demo Accounts (from `seed_demo_data`)
 | Role | Username | Password |
