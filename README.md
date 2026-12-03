@@ -147,3 +147,12 @@ Your ClientSync Portal will now be accessible on your mobile browser.
 python manage.py test
 python manage.py collectstatic --noinput
 ```
+## Live Demo
+
+**Live Website:** https://subiramani.pythonanywhere.com
+
+**Hosting Platform:** PythonAnywhere
+
+**Deployment Status:** Successfully Deployed
+
+**GitHub Repository:** https://github.com/Subiramaniofficial78/clientsync-portal
